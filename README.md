@@ -17,7 +17,7 @@ go get github.com/internetdata/sdk-go-nethttp
 
 Requires Go 1.26 or newer.
 
-Without an API key a lookup is on Unlimited, the free plan: the country, the network and the company behind the address, Tor, relay and anycast, with no daily or monthly cap. Every lookup your app makes comes from your server's one address, though, so a busy site will see bursts refused. A paid plan answers every field, VPN, the proxy flags, hosting, CDN, bots, the carrier, satellite and service flags and the city among them; create a key in the [console](https://app.internetdata.io). A free account tries every field.
+Without an API key a lookup answers the basics: the country and the network behind the address, whether it is a Tor exit, a relay or anycast, and its hostname. Every lookup your app makes comes from your server's one address, though, so a busy site will use up that address's lookups without a key for the day, and the ones after it fail and are let through unless you set `FailClosed`. A free key answers every field on its organization's first lookups each UTC day, then the basics, and a paid plan answers every field, VPN, the proxy flags, hosting, CDN, bots, the carrier, satellite and service flags and the city among them. The address's company and its abuse contact are a free key's full answers' or a paid plan's. Create a key in the [console](https://app.internetdata.io).
 
 ```go
 package main
@@ -69,7 +69,7 @@ Options: middleware.Options[*http.Request]{
 },
 ```
 
-A condition is written in the shape of a result, keyed by the same names the API uses, and only the members you name are considered, so it can refuse on anything in the answer. The country works on every plan, and so does `is_anycast`; the rest of these need a paid plan or the trial:
+A condition is written in the shape of a result, keyed by the same names the API uses, and only the members you name are considered, so it can refuse on anything in the answer. The country works on every plan, and so does `is_anycast`; the rest of these need a paid plan or a free key's full answers:
 
 ```go
 // the network's type
@@ -108,7 +108,7 @@ Options: middleware.Options[*http.Request]{
 },
 ```
 
-The verdict needs every field, so a paid key or the trial: Unlimited, or a free key past its trial, is never answered one, lets no crawler through, and the middleware warns once. With `AllowBots` on, a condition can refuse a crawler forging its agent: `middleware.Conditions{{"user_agent": middleware.BlockCondition{"verdict": "spoofed"}}}`. It is off by default; off, no agent is sent, and the cache holds one answer per address rather than one per address and agent. Any other agent, or none, is not sent, since its verdict could only be `not_bot`. One address is looked up with at most four crawler agents an hour: past those its lookup sends none, and a request passes as a crawler only where the answer's `Bot.Verified` is true.
+The verdict needs every field, so a paid key or a free key's full answers: a lookup without a key, or a free key past its full answers for the day, is never answered one, lets no crawler through, and the middleware warns once. With `AllowBots` on, a condition can refuse a crawler forging its agent: `middleware.Conditions{{"user_agent": middleware.BlockCondition{"verdict": "spoofed"}}}`. It is off by default; off, no agent is sent, and the cache holds one answer per address rather than one per address and agent. Any other agent, or none, is not sent, since its verdict could only be `not_bot`. One address is looked up with at most four crawler agents an hour: past those its lookup sends none, and a request passes as a crawler only where the answer's `Bot.Verified` is true.
 
 Replace the refusal with `OnBlocked`:
 
@@ -169,13 +169,13 @@ Beyond a few million distinct visitors a day, stop calling the API per request: 
 
 ## Absent is not false
 
-Unlimited, with a key or without one, leaves out `IsVpn`, `IsHosting`, `IsCdn` and the four proxy flags, the detail behind them, and the paid members inside `Location`, `Asn`, `Company` and `Abuse`, such as `Location.City`. A field your plan does not include is a nil pointer, which means "not in your plan" rather than "checked, and no".
+The basics, which a lookup without a key gets and a free key's past its full answers for the day, leave out `IsVpn`, `IsHosting`, `IsCdn` and the four proxy flags, the detail behind them, the company, the abuse contact, and the paid members inside `Location` and `Asn`, such as `Location.City`. A field your plan does not include is a nil pointer, which means "not in your plan" rather than "checked, and no". The eight service flags (`IsBot`, `IsCarrier`, `IsSatellite`, `IsSSH`, `IsSMTP`, `IsWeb`, `IsDNSResolver` and `IsBittorrent`), `Asn.Type`, `Company` and `Abuse` keep the plain `bool`, `string` and struct types they had, so in the basics they read `false`, empty and as a struct with every member empty (`lookup.Result.Company.Name` is `""`), which is "not in your plan" as well; the middleware reads them as absent.
 
 ```go
 internetdata.BoolValue(lookup.Result.IsVpn)  // when you only want the flag
 ```
 
-A `BlockCondition` naming a member your plan does not serve, `location.city` on Unlimited included, can never match, so the middleware warns once instead of failing silently. Set `OnMissingField: middleware.MissingFieldError` to make it an error.
+A `BlockCondition` naming a member your plan does not serve, `location.city` in the basics included, or a term inside `company` or `abuse`, which it reports as `company` or `abuse`, can never match, so the middleware warns once instead of failing silently. Set `OnMissingField: middleware.MissingFieldError` to make it an error.
 
 ## Other Libraries
 

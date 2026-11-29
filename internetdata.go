@@ -21,13 +21,12 @@ import (
 )
 
 // Options configure the middleware. Everything is optional, though a server
-// almost certainly wants an APIKey: without one a lookup is on Unlimited, the
-// free plan, and every lookup shares the rate limit of the server's one
-// address.
+// almost certainly wants an APIKey: without one a lookup answers the basics, and
+// every lookup shares the day's allowance of the server's one address.
 //
 // AllowBots sends each request's own User-Agent header with its lookup and
 // lets a crawler whose answer verifies it through, whatever BlockCondition
-// matches; Unlimited never answers a verdict.
+// matches; the basics never carry a verdict.
 type Options struct {
 	middleware.Options[*http.Request]
 
