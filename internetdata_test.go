@@ -20,9 +20,9 @@ import (
 	"testing"
 	"time"
 
-	internetdatahttp "github.com/internetdata/sdk-go-nethttp"
-	internetdata "github.com/internetdata/sdk-go/v2"
-	"github.com/internetdata/sdk-go/v2/middleware"
+	internetdatahttp "github.com/internetdata/sdk-go-nethttp/v2"
+	internetdata "github.com/internetdata/sdk-go/v3"
+	"github.com/internetdata/sdk-go/v3/middleware"
 )
 
 // The corpus's own address, outside every bogon block, so a lookup of it has to

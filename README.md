@@ -1,6 +1,6 @@
 # [<img src="https://s3.internetdata.io/internetdata-public/brand/mark.svg" alt="InternetData" height="28"/>](https://internetdata.io/) InternetData net/http Middleware
 
-[![Go Reference](https://pkg.go.dev/badge/github.com/internetdata/sdk-go-nethttp.svg)](https://pkg.go.dev/github.com/internetdata/sdk-go-nethttp)
+[![Go Reference](https://pkg.go.dev/badge/github.com/internetdata/sdk-go-nethttp/v2.svg)](https://pkg.go.dev/github.com/internetdata/sdk-go-nethttp/v2)
 [![license](https://img.shields.io/github/license/internetdata/sdk-go-nethttp.svg)](LICENSE)
 
 The official `net/http` middleware for the [InternetData](https://internetdata.io) API.
@@ -12,12 +12,12 @@ Anything that takes a `func(http.Handler) http.Handler` works with this: the sta
 ## Getting Started
 
 ```bash
-go get github.com/internetdata/sdk-go-nethttp
+go get github.com/internetdata/sdk-go-nethttp/v2
 ```
 
 Requires Go 1.26 or newer.
 
-Without an API key a lookup answers the basics: the country and the network behind the address, whether it is a Tor exit, a relay or anycast, and its hostname. Every lookup your app makes comes from your server's one address, though, so a busy site will use up that address's lookups without a key for the day, and the ones after it fail and are let through unless you set `FailClosed`. A free key answers every field on its organization's first lookups each UTC day, then the basics, and a paid plan answers every field, VPN, the proxy flags, hosting, CDN, bots, the carrier, satellite and service flags and the city among them. The address's company and its abuse contact are a free key's full answers' or a paid plan's. Create a key in the [console](https://app.internetdata.io).
+Without an API key a lookup answers the basics: the country and the network behind the address, whether it is a Tor exit, a relay or anycast, and its hostname. Every lookup your app makes comes from your server's one address, though, so a busy site will use up that address's lookups without a key for the day, and the ones after it fail and are let through unless you set `FailClosed`. A free key answers every field on its organization's first lookups each UTC day, then its lookups are used up and fail like any other ([below](#when-your-lookups-are-used-up)), and a paid plan answers every field, VPN, the proxy flags, hosting, CDN, bots, the carrier, satellite and service flags and the city among them. The address's company and its abuse contact are a free key's full answers' or a paid plan's. Create a key in the [console](https://app.internetdata.io).
 
 ```go
 package main
@@ -27,8 +27,8 @@ import (
     "net/http"
     "os"
 
-    internetdatahttp "github.com/internetdata/sdk-go-nethttp"
-    "github.com/internetdata/sdk-go/v2/middleware"
+    internetdatahttp "github.com/internetdata/sdk-go-nethttp/v2"
+    "github.com/internetdata/sdk-go/v3/middleware"
 )
 
 func main() {
@@ -153,6 +153,21 @@ if lookup.Err != nil {
 
 Set `FailClosed: true` to block instead. Private addresses are answered locally and never fail, so this will not lock you out in development.
 
+## When your lookups are used up
+
+An answer with the basics and `cap_reached: true`, which a key gets once its organization's lookups with every field are used up (a free key's for the UTC day, a paid key's quota or overage cap), is a failed lookup too: the SDK raises `quota_exceeded` rather than hand it over as a full answer. The request is let through with no answer attached, or refused under `FailClosed`, and the middleware logs at error level, naming `quota_exceeded`, at most once a minute, the one loud signal a site that fails open gets. `Lookup.Err` carries the error, which holds the basics:
+
+```go
+lookup := internetdatahttp.FromContext(r.Context())
+var capped *internetdata.CappedError[internetdata.Result]
+if errors.As(lookup.Err, &capped) {
+    // quota_exceeded: this answer has the basics.
+    slog.Warn("lookups used up", "country", capped.Result.Location.Country)
+}
+```
+
+`internetdata` there is `github.com/internetdata/sdk-go/v3`.
+
 ## Cost and latency
 
 Answers are cached per middleware for an hour, so a returning visitor costs nothing, and private addresses never leave the process. A cache miss is one request to our API, bounded at 2500 ms by default and not retried: on a request path, failing open quickly beats holding a visitor while we try again. Change either with `Timeout` and `Retries` in the options, not on a client: the middleware sets both on every lookup it makes. The cache is sized on a client you build yourself (`internetdata.WithCache`) and pass as `Client`.
@@ -169,7 +184,7 @@ Beyond a few million distinct visitors a day, stop calling the API per request: 
 
 ## Absent is not false
 
-The basics, which a lookup without a key gets and a free key's past its full answers for the day, leave out `IsVpn`, `IsHosting`, `IsCdn` and the four proxy flags, the detail behind them, the company, the abuse contact, and the paid members inside `Location` and `Asn`, such as `Location.City`. A field your plan does not include is a nil pointer, which means "not in your plan" rather than "checked, and no". The eight service flags (`IsBot`, `IsCarrier`, `IsSatellite`, `IsSSH`, `IsSMTP`, `IsWeb`, `IsDNSResolver` and `IsBittorrent`), `Asn.Type`, `Company` and `Abuse` keep the plain `bool`, `string` and struct types they had, so in the basics they read `false`, empty and as a struct with every member empty (`lookup.Result.Company.Name` is `""`), which is "not in your plan" as well; the middleware reads them as absent.
+The basics, which a lookup without a key gets, leave out `IsVpn`, `IsHosting`, `IsCdn` and the four proxy flags, the detail behind them, the company, the abuse contact, and the paid members inside `Location` and `Asn`, such as `Location.City`. A field your plan does not include is a nil pointer, which means "not in this answer" rather than "checked, and no", the eight service flags (`IsBot`, `IsCarrier`, `IsSatellite`, `IsSSH`, `IsSMTP`, `IsWeb`, `IsDNSResolver` and `IsBittorrent`), `Asn.Type`, `Company` and `Abuse` included: each is `nil` when the answer leaves it out, never `false`, `""` or an empty struct.
 
 ```go
 internetdata.BoolValue(lookup.Result.IsVpn)  // when you only want the flag

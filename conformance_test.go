@@ -19,8 +19,8 @@ import (
 	"sync"
 	"testing"
 
-	internetdatahttp "github.com/internetdata/sdk-go-nethttp"
-	"github.com/internetdata/sdk-go/v2/middleware"
+	internetdatahttp "github.com/internetdata/sdk-go-nethttp/v2"
+	"github.com/internetdata/sdk-go/v3/middleware"
 )
 
 // A slog handler that keeps the messages, which is how a warning gets asserted
