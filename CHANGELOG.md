@@ -2,6 +2,13 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff.
 
+## 2.0.0 - 2026-11-29
+
+### Breaking changes
+
+- Require internetdata v3.0.0: a capped lookup fails open and is logged ([`8c032bb`](https://github.com/internetdata/sdk-go-nethttp/commit/8c032bb036f0b51035cf416d4a25a72e810d6b01))
+- Move to the /v2 module path, with the eight service flags, the AS's type, the company and the abuse contact reading nil when an answer leaves them out ([`8c032bb`](https://github.com/internetdata/sdk-go-nethttp/commit/8c032bb036f0b51035cf416d4a25a72e810d6b01))
+
 ## 1.1.5 - 2026-11-29
 
 ### Features
