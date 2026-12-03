@@ -2,6 +2,12 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff.
 
+## 2.0.1 - 2026-12-03
+
+### Features
+
+- Require internetdata v3.1.0: reverse_ip, reverse_asn, reverse_ns, reverse_mx and a domain's company ([`9a46b87`](https://github.com/internetdata/sdk-go-nethttp/commit/9a46b87e63196ad3a7082f958b37d16352437af4))
+
 ## 2.0.0 - 2026-11-29
 
 ### Breaking changes
