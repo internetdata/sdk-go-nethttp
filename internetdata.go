@@ -21,8 +21,8 @@ import (
 )
 
 // Options configure the middleware. Everything is optional, though a server
-// almost certainly wants an APIKey: without one a lookup answers the basics, and
-// every lookup shares the day's allowance of the server's one address.
+// almost certainly wants an APIKey: create a free one in the console at
+// https://app.internetdata.io.
 //
 // AllowBots sends each request's own User-Agent header with its lookup and
 // lets a crawler whose answer verifies it through, whatever BlockCondition

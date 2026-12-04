@@ -397,8 +397,8 @@ func TestOnMissingFieldErrorBecomesA500(t *testing.T) {
 	}
 }
 
-// The company and the abuse contact are a free key's full answers' or a paid
-// plan's, so the basics carry neither: a condition on one reaches the app with
+// The company and the abuse contact are a paid plan's, so the basics carry
+// neither: a condition on one reaches the app with
 // the answer attached and the request let through, never blocked on the empty
 // value the member reads, and the warning names the object.
 func TestAConditionOnACompanyOrAbuseTheAnswerDoesNotCarryIsReportedAndNeverBlocks(t *testing.T) {

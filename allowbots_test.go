@@ -185,8 +185,8 @@ func TestAConditionOnUserAgentRefusesASpoofedCrawler(t *testing.T) {
 	}
 }
 
-// A keyless client is never answered a verdict: nothing is let through, and
-// the middleware says so once.
+// An answer without a verdict lets no crawler through, and the middleware says
+// so once.
 func TestAnAnswerWithoutAVerdictWarnsOnce(t *testing.T) {
 	api := newVerdictAPI(t, nil)
 	logs := &botWarnings{}
