@@ -185,7 +185,7 @@ Beyond a few million distinct visitors a day, stop calling the API per request: 
 
 ## Absent is not false
 
-The basics, which a free key gets, leave out `IsVpn`, `IsHosting`, `IsCdn` and the four proxy flags, the detail behind them, the company, the abuse contact, and the paid members inside `Location` and `Asn`, such as `Location.City`. A field your plan does not include is a nil pointer, which means "not in this answer" rather than "checked, and no", the eight service flags (`IsBot`, `IsCarrier`, `IsSatellite`, `IsSSH`, `IsSMTP`, `IsWeb`, `IsDNSResolver` and `IsBittorrent`), `Asn.Type`, `Company` and `Abuse` included: each is `nil` when the answer leaves it out, never `false`, `""` or an empty struct.
+The basics, which a free key gets, leave out `IsVpn`, `IsHosting`, `IsCdn` and the five proxy flags, the detail behind them, the company, the abuse contact, and the paid members inside `Location` and `Asn`, such as `Location.City`. A field your plan does not include is a nil pointer, which means "not in this answer" rather than "checked, and no", the eight service flags (`IsBot`, `IsCarrier`, `IsSatellite`, `IsSSH`, `IsSMTP`, `IsWeb`, `IsDNSResolver` and `IsBittorrent`), `Asn.Type`, `Company` and `Abuse` included: each is `nil` when the answer leaves it out, never `false`, `""` or an empty struct.
 
 ```go
 internetdata.BoolValue(lookup.Result.IsVpn)  // when you only want the flag
