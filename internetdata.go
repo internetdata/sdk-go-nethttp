@@ -15,6 +15,7 @@ import (
 	"encoding/json"
 	"net"
 	"net/http"
+	"strings"
 
 	internetdata "github.com/internetdata/sdk-go/v3"
 	"github.com/internetdata/sdk-go/v3/middleware"
@@ -100,7 +101,10 @@ func FromContext(ctx context.Context) *middleware.Lookup {
 
 var selectors = middleware.BindSelectors(func(r *http.Request) middleware.RequestView {
 	return middleware.RequestView{
-		Header:      r.Header.Get,
+		// Every line of a repeated header, joined as one list (RFC 9110 section
+		// 5.3): Header.Get returns the first line alone, so a visitor's own
+		// X-Forwarded-For line would stand in front of the proxy's.
+		Header:      func(name string) string { return strings.Join(r.Header.Values(name), ", ") },
 		FrameworkIP: func() string { return peerIP(r) },
 	}
 })

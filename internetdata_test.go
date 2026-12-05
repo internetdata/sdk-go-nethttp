@@ -456,6 +456,38 @@ func TestAForgedXForwardedForIsIgnoredByDefault(t *testing.T) {
 	}
 }
 
+// A proxy that adds a line of its own rather than appending to the visitor's
+// leaves two X-Forwarded-For lines, one list (RFC 9110 section 5.3): the
+// visitor's forged first line is not the trusted hop. Header.Get returns the
+// first line alone, which a depth of 1 would have taken as the proxy's.
+func TestARepeatedXForwardedForReadsAsOneList(t *testing.T) {
+	api := newAPI(t, freeAnswer(t))
+	mw, err := internetdatahttp.New(internetdatahttp.Options{Options: middleware.Options[*http.Request]{
+		Client:     api.client(t),
+		IPSelector: internetdatahttp.XFFIPSelector(1),
+	}})
+	if err != nil {
+		t.Fatalf("New: %v", err)
+	}
+	server := httptest.NewServer(mw(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {})))
+	t.Cleanup(server.Close)
+
+	request, err := http.NewRequest(http.MethodGet, server.URL+"/", nil)
+	if err != nil {
+		t.Fatalf("NewRequest: %v", err)
+	}
+	request.Header.Add("X-Forwarded-For", "6.6.6.6")
+	request.Header.Add("X-Forwarded-For", "8.8.4.4")
+	response, err := http.DefaultClient.Do(request)
+	if err != nil {
+		t.Fatalf("Do: %v", err)
+	}
+	response.Body.Close()
+	if got := api.addresses(); len(got) != 1 || got[0] != "8.8.4.4" {
+		t.Errorf("asked about %v, want [8.8.4.4]", got)
+	}
+}
+
 func TestAHeaderSelectorReadsTheEdgeThatWritesIt(t *testing.T) {
 	api := newAPI(t, freeAnswer(t))
 	call := serve(t, internetdatahttp.Options{Options: middleware.Options[*http.Request]{
