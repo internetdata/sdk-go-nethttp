@@ -2,6 +2,17 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff.
 
+## 2.0.2 - 2026-12-05
+
+### Features
+
+- Require internetdata v3.2.0: is_ispproxy and ispproxy ([`f2f9c1c`](https://github.com/internetdata/sdk-go-nethttp/commit/f2f9c1c2633b8a8c8f28334b5ffed0180401549d))
+
+### Fixes
+
+- Read every X-Forwarded-For line as one list ([`ea86cc5`](https://github.com/internetdata/sdk-go-nethttp/commit/ea86cc5152968056096b41a604f1ef3fc1d428d1))
+- Docs: a free key answers the basics on its quota ([`e71f4bc`](https://github.com/internetdata/sdk-go-nethttp/commit/e71f4bced8a54b9534cc912c8793b0294a8108ac))
+
 ## 2.0.1 - 2026-12-03
 
 ### Features
