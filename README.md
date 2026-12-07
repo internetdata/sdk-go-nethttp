@@ -165,7 +165,7 @@ if errors.As(lookup.Err, &apiErr) && apiErr.Kind == internetdata.KindQuotaExceed
 }
 ```
 
-An answer whose `cap_reached` is `true` (none is today) raises a `*internetdata.CappedError[internetdata.Result]`, kind `quota_exceeded`, with the answer as its `Result`; the middleware logs it at error level, at most once a minute.
+A spent quota's `429` is that `quota_exceeded`, and the middleware logs it at error level, at most once a minute per middleware. An answer whose `cap_reached` is `true` (none is today) raises a `*internetdata.CappedError[internetdata.Result]`, kind `quota_exceeded`, with the answer as its `Result`, and is logged the same.
 
 `internetdata` there is `github.com/internetdata/sdk-go/v3`.
 
