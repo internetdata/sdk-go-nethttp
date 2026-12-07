@@ -2,6 +2,12 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff.
 
+## 2.0.4 - 2026-12-07
+
+### Features
+
+- Require internetdata v3.3.0: a spent quota's 429 is logged once a minute ([`0cead4f`](https://github.com/internetdata/sdk-go-nethttp/commit/0cead4ffdee802c4b89381065a84caab362df61d))
+
 ## 2.0.3 - 2026-12-06
 
 ### Fixes
