@@ -17,7 +17,7 @@ go get github.com/internetdata/sdk-go-nethttp/v2
 
 Requires Go 1.26 or newer.
 
-**Start with a free API key**, no card needed: create one in the [console](https://app.internetdata.io) and pass it as `APIKey`. A free key answers the basics on its organization's quota: the Tor, relay and anycast flags, the hostname, `location` to the country and `asn` without its `type`. Past the quota, each lookup fails with `quota_exceeded` until the quota resets, and the request is let through unless you set `FailClosed` ([below](#when-your-quota-is-spent)). A paid plan answers more, the company and its abuse contact, the VPN and proxy flags, hosting, CDN, bots, the carrier, satellite and service flags and the city among them, at the volume you need ([pricing](https://internetdata.io/pricing)).
+**Start with a free API key**, no card needed: create one in the [console](https://app.internetdata.io) and pass it as `APIKey`. A free key answers the basics on its organization's quota: the Tor, relay and anycast flags, the hostname, `location` to the country and `asn` without its `type`. Past the quota, each lookup fails with `quota_exceeded` until the quota resets, and the request is let through unless you set `FailClosed` ([below](#when-your-quota-is-spent)). A paid plan answers more, the company and its abuse contact, the VPN and proxy flags, hosting, CDN, bots, the carrier, satellite and service flags, the place an address serves and the city among them, at the volume you need ([pricing](https://internetdata.io/pricing)).
 
 ```go
 package main
@@ -80,6 +80,9 @@ middleware.Conditions{{"is_anycast": true}, {"is_satellite": true}}
 
 // crawlers, monitors and scanners
 middleware.Conditions{{"is_bot": true}}
+
+// an address that serves a place, such as an airport
+middleware.Conditions{{"is_place": true, "place": middleware.BlockCondition{"category": "airport"}}}
 
 // traffic from servers, not people
 middleware.Conditions{{"is_hosting": true}, {"is_cdn": true}}
@@ -187,7 +190,7 @@ Beyond a few million distinct visitors a day, stop calling the API per request: 
 
 ## Absent is not false
 
-The basics, which a free key gets, leave out `IsVpn`, `IsHosting`, `IsCdn` and the five proxy flags, the detail behind them, the company, the abuse contact, and the paid members inside `Location` and `Asn`, such as `Location.City`. A field your plan does not include is a nil pointer, which means "not in this answer" rather than "checked, and no", the eight service flags (`IsBot`, `IsCarrier`, `IsSatellite`, `IsSSH`, `IsSMTP`, `IsWeb`, `IsDNSResolver` and `IsBittorrent`), `Asn.Type`, `Company` and `Abuse` included: each is `nil` when the answer leaves it out, never `false`, `""` or an empty struct.
+The basics, which a free key gets, leave out `IsVpn`, `IsHosting`, `IsCdn` and the five proxy flags, the detail behind them, the company, the abuse contact, and the paid members inside `Location` and `Asn`, such as `Location.City`. A field your plan does not include is a nil pointer, which means "not in this answer" rather than "checked, and no", the eight service flags (`IsBot`, `IsCarrier`, `IsSatellite`, `IsSSH`, `IsSMTP`, `IsWeb`, `IsDNSResolver` and `IsBittorrent`), `Asn.Type`, `Company`, `Abuse`, `IsPlace` and `Place` included: each is `nil` when the answer leaves it out, never `false`, `""` or an empty struct.
 
 ```go
 internetdata.BoolValue(lookup.Result.IsVpn)  // when you only want the flag

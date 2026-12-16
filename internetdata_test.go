@@ -656,6 +656,55 @@ func TestTheREADMEsAppBlocksOnIsBot(t *testing.T) {
 	}
 }
 
+// is_place and place are a paid plan's, so an app blocks on them with a paid key: an
+// address whose range serves a place is refused before the handler, another place
+// passes, as does any address in the basics, which carry neither.
+func TestTheREADMEsAppBlocksOnIsPlace(t *testing.T) {
+	for _, c := range []struct {
+		name      string
+		answer    string
+		condition middleware.Conditions
+		want      int
+	}{
+		{"is_place on a place", "paid-every-detail", middleware.Conditions{{"is_place": true}}, http.StatusForbidden},
+		{"an airport on an airport", "paid-every-detail",
+			middleware.Conditions{{"place": middleware.BlockCondition{"category": "airport"}}}, http.StatusForbidden},
+		{"a hotel on an airport", "paid-every-detail",
+			middleware.Conditions{{"place": middleware.BlockCondition{"category": "hotel"}}}, http.StatusOK},
+		{"is_place on no place", "paid-full-shape", middleware.Conditions{{"is_place": true}}, http.StatusOK},
+		{"is_place on the basics", "free-answer", middleware.Conditions{{"is_place": true}}, http.StatusOK},
+		{"an airport on the basics", "free-answer",
+			middleware.Conditions{{"place": middleware.BlockCondition{"category": "airport"}}}, http.StatusOK},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			api := &apiHost{body: corpusAnswer(t, c.answer)}
+			saved := http.DefaultTransport
+			http.DefaultTransport = api
+			t.Cleanup(func() { http.DefaultTransport = saved })
+
+			guard := internetdatahttp.Must(internetdatahttp.Options{
+				Options: middleware.Options[*http.Request]{
+					APIKey:         "key",
+					BlockCondition: c.condition,
+				},
+			})
+			reached := false
+			handler := guard(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { reached = true }))
+
+			request := httptest.NewRequest(http.MethodGet, "/", nil)
+			request.RemoteAddr = publicIP + ":4567"
+			recorder := httptest.NewRecorder()
+			handler.ServeHTTP(recorder, request)
+			if recorder.Code != c.want || reached != (c.want == http.StatusOK) {
+				t.Errorf("status %d with the handler reached %v, want %d", recorder.Code, reached, c.want)
+			}
+			if got := api.last(); got.path != "/"+publicIP {
+				t.Errorf("asked %+v, want /%s", got, publicIP)
+			}
+		})
+	}
+}
+
 // The API's host, answering every lookup with body and recording what it was
 // asked. Any other host is refused, so nothing leaves the test.
 type apiHost struct {
