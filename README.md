@@ -97,7 +97,7 @@ middleware.Conditions{{"is_vpn": true, "vpn": middleware.BlockCondition{"provide
 middleware.Conditions{{"resproxy": middleware.BlockCondition{"hits": internetdatahttp.Gte(5)}}}
 ```
 
-Values are matched by equality, strings without regard to case. `AnyOf` means any-of. `Gte`, `Gt`, `Lte` and `Lt` compare numbers and chain into a range (`Gte(5).Lt(100)`); every bound you give must hold. Against a member the answer holds as a list (`web`'s rows, `pubproxy.protocols`), a value matches when any one element does. Members set to `false` or `nil` are ignored, so a condition states the signals you act on; one that constrains nothing would match every request, and is refused when the middleware is built rather than silently blocking all your traffic.
+Values are matched by equality, strings without regard to case. `AnyOf` means any-of, and so does a slice. A value no answer could match, a bound written as a plain map among them, is refused when the middleware is built. `Gte`, `Gt`, `Lte` and `Lt` compare numbers and chain into a range (`Gte(5).Lt(100)`); every bound you give must hold. Against a member the answer holds as a list (`web`'s rows, `pubproxy.protocols`), a value matches when any one element does. Members set to `false` or `nil` are ignored, so a condition states the signals you act on; one that constrains nothing would match every request, and is refused when the middleware is built rather than silently blocking all your traffic.
 
 ### Let a verified crawler through
 
@@ -160,7 +160,7 @@ Set `FailClosed: true` to block instead. Private addresses are answered locally 
 
 ## When your quota is spent
 
-A key past its organization's quota is refused with a `429`, which the SDK raises as `quota_exceeded`: it lasts until the quota resets, so it is never retried. It is a failed lookup like any other: the request is let through with no answer attached, or refused under `FailClosed`, and `Lookup.Err` carries the error:
+A key past its organization's quota is refused with a `429`, and with no key so is an address past its own quota. The SDK raises it as `quota_exceeded`: it lasts until the quota resets, so it is never retried. It is a failed lookup like any other: the request is let through with no answer attached, or refused under `FailClosed`, and `Lookup.Err` carries the error:
 
 ```go
 lookup := internetdatahttp.FromContext(r.Context())
