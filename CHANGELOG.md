@@ -2,6 +2,12 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff.
 
+## 2.0.9 - 2026-12-23
+
+### Fixes
+
+- Require internetdata v3.5.2: a non-public client address is warned of once, and a term no answer can match is refused ([`f57a026`](https://github.com/internetdata/sdk-go-nethttp/commit/f57a0261466703f9d83d7748698e89294c721935))
+
 ## 2.0.8 - 2026-12-21
 
 ### Fixes
