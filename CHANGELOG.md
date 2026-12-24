@@ -2,6 +2,12 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff.
 
+## 2.0.10 - 2026-12-24
+
+### Features
+
+- Require internetdata v3.6.0: a refused key and a failed lookup are logged, and a long User-Agent no longer gets past a block ([`d132e69`](https://github.com/internetdata/sdk-go-nethttp/commit/d132e69f6ed4da5613abea4511f42fec74942d2a))
+
 ## 2.0.9 - 2026-12-23
 
 ### Fixes
