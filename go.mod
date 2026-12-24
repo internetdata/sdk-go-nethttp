@@ -2,7 +2,7 @@ module github.com/internetdata/sdk-go-nethttp/v2
 
 go 1.26.0
 
-require github.com/internetdata/sdk-go/v3 v3.5.2
+require github.com/internetdata/sdk-go/v3 v3.6.0
 
 require (
 	github.com/apapsch/go-jsonmerge/v2 v2.0.0 // indirect
