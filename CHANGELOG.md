@@ -2,6 +2,12 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff.
 
+## 2.0.11 - 2026-12-26
+
+### Features
+
+- Require internetdata v3.7.0: a wrong base URL is logged, and a crawler whose agent was withheld can be told apart ([`e8bab6d`](https://github.com/internetdata/sdk-go-nethttp/commit/e8bab6d974fccb313b2a8f151dd15c64fa544232))
+
 ## 2.0.10 - 2026-12-24
 
 ### Features
