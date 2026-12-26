@@ -137,6 +137,10 @@ func TestCorpusAFailedLookupIsSaidOnceAMinute(t *testing.T) {
 				var want []logLine
 				switch {
 				case c.Log == nil:
+				case c.Log.Names == "bad_request":
+					want = []logLine{{"ERROR", "a lookup raised bad_request: it was answered with a 404, which " +
+						"the API answers no address with, so requests are not being checked. This one was " +
+						outcome + ", with nothing attached. Check the base URL (logged at most once a minute)."}}
 				case c.Log.Level == "error":
 					want = []logLine{{"ERROR", "a lookup raised " + c.Log.Names + ": the API refused this API key, " +
 						"so requests are not being checked. This one was " + outcome + ", with nothing attached. " +

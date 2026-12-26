@@ -29,10 +29,12 @@ const googlebot = "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.co
 // table holds for the agent sent, none for an agent it does not hold.
 type verdictAPI struct {
 	verdicts map[string]string
-	mu       sync.Mutex
-	agents   []string
-	sent     []bool
-	server   *httptest.Server
+	// bot, when set, replaces the answer's bot detail.
+	bot    map[string]any
+	mu     sync.Mutex
+	agents []string
+	sent   []bool
+	server *httptest.Server
 }
 
 func newVerdictAPI(t *testing.T, verdicts map[string]string) *verdictAPI {
@@ -46,6 +48,9 @@ func newVerdictAPI(t *testing.T, verdicts map[string]string) *verdictAPI {
 		api.sent = append(api.sent, sent)
 		api.mu.Unlock()
 		body := about(served, strings.TrimPrefix(r.URL.Path, "/"))
+		if api.bot != nil {
+			body["bot"] = api.bot
+		}
 		if verdict, ok := api.verdicts[strings.Join(agent, ",")]; ok && sent {
 			body["user_agent"] = map[string]any{"agent": "Googlebot", "kind": "bot", "verdict": verdict}
 		}
@@ -417,6 +422,58 @@ func TestABogonPeerWithACrawlerAgentIsNoPlanGapEndToEnd(t *testing.T) {
 		}
 		if len(origin.agents) != 0 {
 			t.Errorf("%s: a bogon reached the API: %q", peer, origin.agents)
+		}
+	}
+}
+
+// The README's check for a crawler whose agent was not sent: past the four an
+// address is looked up with, no verdict comes back, so the spoofed rule alone
+// lets it through.
+func TestTheReadmesWithheldAgentCheckRefusesTheFifthForgedCrawler(t *testing.T) {
+	spoofed := middleware.Conditions{{"user_agent": middleware.BlockCondition{"verdict": "spoofed"}}}
+	refuseWithheld := func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			lookup := internetdatahttp.FromContext(r.Context())
+			if lookup != nil && lookup.AgentWithheld && lookup.Result != nil &&
+				(lookup.Result.Bot == nil || !internetdata.BoolValue(lookup.Result.Bot.Verified)) {
+				http.Error(w, "access denied", http.StatusForbidden)
+				return
+			}
+			next.ServeHTTP(w, r)
+		})
+	}
+	for _, checked := range []bool{false, true} {
+		verdicts := map[string]string{}
+		for i := range 5 {
+			verdicts[fmt.Sprintf("%s %d", googlebot, i)] = "spoofed"
+		}
+		api := newVerdictAPI(t, verdicts)
+		api.bot = map[string]any{}
+		client, err := internetdata.New(internetdata.WithBaseURL(api.server.URL), internetdata.WithAPIKey("key"))
+		if err != nil {
+			t.Fatalf("internetdata.New: %v", err)
+		}
+		guard := internetdatahttp.Must(internetdatahttp.Options{Options: middleware.Options[*http.Request]{
+			Client: client, BlockCondition: spoofed, AllowBots: true, IPSelector: fixedIP,
+		}})
+		var app http.Handler = http.HandlerFunc(func(http.ResponseWriter, *http.Request) {})
+		if checked {
+			app = refuseWithheld(app)
+		}
+		want := []int{403, 403, 403, 403, 200}
+		if checked {
+			want[4] = 403
+		}
+		var got []int
+		for i := range 5 {
+			request := httptest.NewRequest(http.MethodGet, "/", nil)
+			request.Header.Set("User-Agent", fmt.Sprintf("%s %d", googlebot, i))
+			response := httptest.NewRecorder()
+			guard(app).ServeHTTP(response, request)
+			got = append(got, response.Code)
+		}
+		if !slices.Equal(got, want) {
+			t.Errorf("with the check %v: statuses %v, want %v", checked, got, want)
 		}
 	}
 }
