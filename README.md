@@ -129,6 +129,26 @@ Options: middleware.Options[*http.Request]{
 
 The verdict needs a paid plan that includes it: a key on any other plan is never answered one, lets no crawler through, and the middleware warns once. With `AllowBots` on, a condition can refuse a crawler forging its agent: `middleware.Conditions{{"user_agent": middleware.BlockCondition{"verdict": "spoofed"}}}`. It is off by default; off, no agent is sent, and the cache holds one answer per address rather than one per address and agent. Any other agent, or none, is not sent, since its verdict could only be `not_bot`. One address is looked up with at most four crawler agents an hour: past those its lookup sends none, and a request passes as a crawler only where the answer's `Bot.Verified` is true.
 
+`lookup.AgentWithheld` is `true` where a crawler's agent was not sent: past those four, or because its name came after the 1,024 bytes an agent is cut to (a header over 16 KB counts too, unread past the cut). No verdict comes back for such a request, so a condition on the verdict cannot match it. To refuse a forged crawler there too, wrap your handlers in a check of your own:
+
+```go
+refuseWithheld := func(next http.Handler) http.Handler {
+    return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+        lookup := internetdatahttp.FromContext(r.Context())
+        if lookup != nil && lookup.AgentWithheld && lookup.Result != nil &&
+            (lookup.Result.Bot == nil || !internetdata.BoolValue(lookup.Result.Bot.Verified)) {
+            http.Error(w, "access denied", http.StatusForbidden)
+            return
+        }
+        next.ServeHTTP(w, r)
+    })
+}
+
+http.ListenAndServe(":8080", guard(refuseWithheld(mux)))
+```
+
+`internetdata` there is `github.com/internetdata/sdk-go/v3`.
+
 Replace the refusal with `OnBlocked`:
 
 ```go
@@ -165,7 +185,7 @@ If the address resolves to a private one, the middleware says so once through it
 
 The request is let through, and the reason is on `Lookup.Err`. Our outage should not become yours, so a network failure, a rate limit or a rejected key all fail open.
 
-The middleware says so through its `Logger`, naming the kind of failure and nothing of the visitor's: a refused key (`unauthorized`, `forbidden`) at error level, and a network failure, a server error or a rate limit as a warning, each at most once a minute. Built with no API key, and no client of yours, it warns once, since your visitors are then looked up on your own server's small quota.
+The middleware says so through its `Logger`, naming the kind of failure and nothing of the visitor's: a refused key (`unauthorized`, `forbidden`) at error level, and a network failure, a server error or a rate limit as a warning, each at most once a minute. A lookup answered with a `404` is logged at error level too, within the refused key's minute: `BaseURL` is not the lookup API, so nobody is being checked. Built with no API key, and no client of yours, it warns once, since your visitors are then looked up on your own server's small quota.
 
 To see each failed request yourself, read its error:
 
