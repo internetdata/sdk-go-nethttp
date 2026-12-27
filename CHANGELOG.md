@@ -2,6 +2,12 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff.
 
+## 2.0.12 - 2026-12-27
+
+### Fixes
+
+- Require internetdata v3.7.1: four more crawlers' names, a silent zoned 404 and no @ path in errors ([`cda1813`](https://github.com/internetdata/sdk-go-nethttp/commit/cda18131a2c4b180a2a67a4f7af1be668e6b4e86))
+
 ## 2.0.11 - 2026-12-26
 
 ### Features
