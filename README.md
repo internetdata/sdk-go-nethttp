@@ -136,7 +136,7 @@ refuseWithheld := func(next http.Handler) http.Handler {
     return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
         lookup := internetdatahttp.FromContext(r.Context())
         if lookup != nil && lookup.AgentWithheld && lookup.Result != nil &&
-            (lookup.Result.Bot == nil || !internetdata.BoolValue(lookup.Result.Bot.Verified)) {
+            lookup.Result.Bot != nil && !internetdata.BoolValue(lookup.Result.Bot.Verified) {
             http.Error(w, "access denied", http.StatusForbidden)
             return
         }
@@ -146,6 +146,8 @@ refuseWithheld := func(next http.Handler) http.Handler {
 
 http.ListenAndServe(":8080", guard(refuseWithheld(mux)))
 ```
+
+It refuses only where the answer has `bot` and `bot` doesn't verify the address. A plan without `bot` has nothing to check such a request against, so the sample lets it through, forged ones included: refusing there would turn real crawlers away too.
 
 `internetdata` there is `github.com/internetdata/sdk-go/v3`.
 
