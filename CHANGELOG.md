@@ -2,6 +2,12 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff.
 
+## 2.1.1 - 2026-12-30
+
+### Features
+
+- Require internetdata v3.10.0: account calls, more crawlers, a %40 password kept unprinted ([`1cc3f79`](https://github.com/internetdata/sdk-go-nethttp/commit/1cc3f79b04301c7ce4ea4928f038ea5f87fe97e1))
+
 ## 2.1.0 - 2026-12-29
 
 ### Features
